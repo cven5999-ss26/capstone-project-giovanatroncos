@@ -81,5 +81,5 @@ Project Beneficiaries	= Reported number of people benefiting from the project.
 
 Data files:only data files can be share 
 
-Contact information: Giovana Troncos Correa - EWB USA Country Manager ,EWB USA,  giovana.troncos@ewb-usa.org , 
+Contact information: Giovana Troncos Correa - EWB USA Country Manager ,EWB USA,  giovana.troncos@ewb-usa.org, 
 

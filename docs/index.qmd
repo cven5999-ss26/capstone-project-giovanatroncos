@@ -15,25 +15,6 @@ format: html
 editor: visual
 ---
 
-```{r}
-library(tidyverse)
-library(here)
-library(readxl)
-```
-
-```{r}
-```
-
-```{r}
-```
-
-```{r}
-EWB_peru <- read_csv(here("data", "raw", "dataEWBPeru.csv"), n_max = 63)
-glimpse(EWB_peru)
-
-
-```
-
 # Introduction
 
 This dataset contains information on **63 Engineers Without Borders (EWB-USA) projects in Peru**, with project start dates ranging from **2002 to 2025**. Each row represents one project, and the **11 columns** include the project name, online record link, responsible chapter, country, start date, completion date, end date, project status, project type, engineering discipline, and number of beneficiaries.The projects include **45 water supply projects, 5 sanitation projects, 5 structures projects, 4 agriculture projects, and 4 energy projects**. The dataset records **57 completed projects and 6 active projects**. Some fields have missing values, particularly engineering discipline and end date. For analysis in R, the total row, blank row, and filter notes should be excluded.These data can be used to examine EWB’s project portfolio in Peru, compare project types and chapter involvement, explore project timelines, and summarize reported beneficiaries.
@@ -45,8 +26,10 @@ This dataset contains information on **63 Engineers Without Borders (EWB-USA) pr
 ```{r}
 library(tidyverse)
 library(here)
-ewb_projects <- read_csv(
-  here("data", "raw", "dataEWBPeru.csv"))
+library(readxl)
+
+ewb_projects <- read_xlsx(here("data", "raw", "data EWBPeru.xlsx"))
+glimpse(ewb_projects)
 
 
 ```
@@ -90,7 +73,7 @@ write_csv(ewb_clean,here::here("data", "processed", "dataEWBPeru_tidied.csv"))
 
 \[This will be the core of your analysis with specific requirements\]
 
-## Initial Data Exploration 
+## Initial Data Exploration
 
 ```{r}
 #View the first few rows:
@@ -150,6 +133,73 @@ ewb_clean |>
     median_beneficiaries = median(`Project Beneficiaries`, na.rm = TRUE),
     .groups = "drop"
   )
+
+```
+
+```{r}
+#Cruzar tipo de Proyecto con su estado
+projects_by_type_status <- ewb_clean |>
+  count(Project_Type__c, Project_Status__c, name = "number_of_projects") |>
+  group_by(Project_Type__c) |>
+  mutate(share_within_type = number_of_projects / sum(number_of_projects)) |>
+  ungroup() |>
+  arrange(Project_Type__c, desc(number_of_projects))
+
+projects_by_type_status
+
+
+```
+
+```{r}
+# Numero de Projectos completos
+ewb_clean |>
+  count(Project_Status__c, sort = TRUE)
+
+
+```
+
+```{r}
+
+reach_by_type <- ewb_clean |>
+  filter(Project_Status__c == "Completed") |>
+  group_by(Project_Type__c) |>
+  summarize(
+    completed_projects = n(),
+    projects_with_counts = sum(!is.na(`Project Beneficiaries`)),
+    median_beneficiaries = if (projects_with_counts > 0) {
+      median(`Project Beneficiaries`, na.rm = TRUE)
+    } else {
+      NA_real_
+    },
+    .groups = "drop"
+  ) |>
+  mutate(projects_missing_counts = completed_projects - projects_with_counts) |>
+  arrange(desc(median_beneficiaries))
+
+reach_by_type
+
+
+```
+
+```{r}
+library(tidyverse)
+
+ggplot(
+  ewb_clean,
+  aes(
+    x = forcats::fct_infreq(Project_Type__c),
+    fill = Project_Status__c
+  )
+) +
+  geom_bar() +
+  coord_flip() +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    x = "Project type",
+    y = "Number of projects",
+    fill = "Project status"
+  ) +
+  theme_minimal()
 ```
 
 # Conclusions
