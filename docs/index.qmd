@@ -200,6 +200,89 @@ ggplot(
     fill = "Project status"
   ) +
   theme_minimal()
+
+```
+
+```{r}
+ggplot(
+  reach_by_type |>
+    filter(!is.na(median_beneficiaries)),
+  aes(
+    x = completed_projects,
+    y = median_beneficiaries,
+    color = Project_Type__c
+  )
+) +
+  geom_point(size = 4) +
+  scale_y_continuous(labels = scales::label_comma()) +
+  labs(
+    x = "Number of completed projects",
+    y = "Median reported beneficiaries per project",
+    color = "Project type"
+  ) +
+  theme_minimal()
+
+```
+
+```{r}
+project_duration <- ewb_clean |>
+  filter(Project_Status__c == "Complete") |>
+  mutate(
+    start_date = lubridate::mdy(Start_Date__c),
+    completion_date = lubridate::mdy(Completion_Date__c),
+    months_to_complete = as.numeric(completion_date - start_date) / 30.44
+  ) |>
+  filter(!is.na(months_to_complete), months_to_complete >= 0)
+
+```
+
+```{r}
+ewb_clean |> count(Project_Status__c)
+
+ewb_clean |>
+  filter(Project_Status__c == "Complete") |>
+  select(Start_Date__c, Completion_Date__c) |>
+  head(10)
+
+```
+
+```{r}
+project_duration <- ewb_clean |>
+  filter(Project_Status__c == "Complete") |>
+  mutate(
+    start_date = as.Date(
+      lubridate::parse_date_time(Start_Date__c, orders = c("ymd", "mdy"))
+    ),
+    completion_date = as.Date(
+      lubridate::parse_date_time(Completion_Date__c, orders = c("ymd", "mdy"))
+    ),
+    months_to_complete = as.numeric(completion_date - start_date) / 30.44
+  )
+
+project_duration |>
+  summarize(
+    completed_projects = n(),
+    usable_dates = sum(!is.na(months_to_complete) & months_to_complete >= 0)
+  )
+
+```
+
+```{r}
+duration_by_sector <- project_duration |>
+  filter(
+    !is.na(Project_Type__c),
+    !is.na(months_to_complete),
+    months_to_complete >= 0
+  ) |>
+  group_by(Project_Type__c) |>
+  summarize(
+    projects_with_dates = n(),
+    median_months = median(months_to_complete),
+    .groups = "drop"
+  ) |>
+  arrange(desc(median_months))
+
+duration_by_sector
 ```
 
 # Conclusions
@@ -213,6 +296,12 @@ ggplot(
 - from the 63 projects, 57 are completed and 6 are active .
 
 - Water Systems are the most common project type
+
+- **Water supply dominated the portfolio.** It accounted for 45 of 63 projects (71%) and 41 of the 57 completed projects. Its median time to completion was 30.0 months.
+
+- **Structures took the longest to complete, and agriculture took the shortest.** Their median durations were 65.7 and 24.3 months, respectively. The comparison is based on three structures projects and four agriculture projects.
+
+- **Sanitation and energy projects also took longer to complete than water supply projects.** Their median durations were 39.2 and 35.9 months, respectively, compared with 30.0 months for water supply
 
 ## Questions and Next Steps
 
